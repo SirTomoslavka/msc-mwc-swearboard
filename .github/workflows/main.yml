@@ -24,3 +24,28 @@ jobs:
         context: .
         push: true
         tags: pavelnovak32/msc-mwc-soundboard:latest
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Connect Wireguard
+      uses: egor-tensin/setup-wireguard@v1
+      with:
+        endpoint: ${{ secrets.WG_ENDPOINT }}
+        endpoint_public_key: ${{ secrets.WG_SERVER_PUBLIC_KEY }}
+        ips: 192.168.1.4/32
+        private_key: ${{ secrets.WG_PRIVATE_KEY }}
+        allowed_ips: 172.16.0.15/32
+    - name: Deploy to Server
+      uses: appleboy/ssh-action@v0.1.6
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SERVER_SSH_KEY }}
+        script: |
+          docker pull pavelnovak32/msc-mwc-soundboard:latest
+          docker stop soundboard || true
+          docker rm soundboard || true
+          docker run -d --name soundboard -p 3000:3000 pavelnovak32/msc-mwc-soundboard:latest
